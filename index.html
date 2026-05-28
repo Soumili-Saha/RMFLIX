@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NETFLIX | Anniversary Special</title>
+    <style>
+        :root {
+            --netflix-red: #E50914;
+            --netflix-black: #141414;
+            --netflix-dark-gray: #181818;
+            --netflix-light-gray: #808080;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--netflix-black);
+            color: white;
+            overflow-x: hidden;
+            overflow-y: hidden; 
+        }
+
+        /* --- 0. TAP TO START --- */
+        #tap-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: black; display: flex; justify-content: center; align-items: center;
+            z-index: 3000; cursor: pointer;
+        }
+        .tap-text {
+            color: rgba(255, 255, 255, 0.5); font-size: 1.2rem;
+            letter-spacing: 2px; animation: pulse 2s infinite;
+        }
+        @keyframes pulse { 0%, 100% { opacity: 0.3; } 50% { opacity: 0.8; } }
+
+        /* --- 1. VIDEO INTRO --- */
+        #intro-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: black; display: none; z-index: 2000;
+        }
+        #intro-video { width: 100%; height: 100%; object-fit: contain; }
+
+        /* --- 2. LOGIN SCREEN --- */
+        #login-screen {
+            height: 100vh; width: 100%; display: none; justify-content: center;
+            align-items: center; position: relative; background: black;
+        }
+        .login-bg-blur {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: url('bg.jpeg') center/cover; filter: blur(10px) brightness(0.4); z-index: 1;
+        }
+        .login-card {
+            position: relative; z-index: 2; background: rgba(0, 0, 0, 0.75);
+            padding: 60px; border-radius: 4px; width: 100%; max-width: 450px;
+        }
+        .login-card h1 { margin-bottom: 28px; font-size: 2rem; }
+        .login-card input {
+            width: 100%; padding: 16px; background: #333; border: none; border-radius: 4px;
+            color: white; font-size: 1rem; margin-bottom: 20px;
+        }
+        .login-card button {
+            width: 100%; padding: 16px; background: var(--netflix-red); color: white;
+            border: none; border-radius: 4px; font-size: 1rem; font-weight: bold;
+            cursor: pointer; transition: 0.3s;
+        }
+        .login-card button:hover { background: #b20710; }
+        .error-text { color: #e87c03; font-size: 0.9rem; margin-bottom: 15px; display: none; }
+
+        /* --- 3. MAIN DASHBOARD --- */
+        #main-dashboard { display: none; padding-bottom: 50px; }
+
+        nav {
+            position: fixed; top: 0; width: 100%; padding: 20px 4%;
+            display: flex; justify-content: space-between; align-items: center; z-index: 100;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.7) 0%, transparent 100%);
+            transition: background 0.5s;
+        }
+        .nav-black { background: var(--netflix-black) !important; }
+        .logo { color: var(--netflix-red); font-size: 1.8rem; font-weight: bold; text-decoration: none; }
+
+        .hero { position: relative; height: 85vh; color: white; display: flex; align-items: center; padding-left: 4%; }
+        .hero-video-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; }
+        .hero-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(to right, rgba(0,0,0,0.8) 0%, transparent 60%), linear-gradient(to top, var(--netflix-black) 0%, transparent 20%);
+            z-index: 0;
+        }
+        .hero-content { position: relative; z-index: 1; max-width: 600px; }
+        .hero-content h2 { font-size: 3.5rem; margin-bottom: 1rem; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); }
+        .hero-content p { font-size: 1.2rem; margin-bottom: 1.5rem; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); color: #e5e5e5; }
+        .btn { padding: 10px 25px; border-radius: 4px; font-weight: bold; display: inline-flex; align-items: center; margin-right: 10px; cursor: pointer; border: none; font-size: 1.1rem; }
+        .btn-play { background: white; color: black; }
+        .btn-play:hover { background: rgba(255,255,255,0.75); }
+        .btn-info { background: rgba(109, 109, 110, 0.7); color: white; }
+        .btn-info:hover { background: rgba(109, 109, 110, 0.4); }
+
+        /* --- 4. FULLSCREEN VIDEO PLAYER --- */
+        #fullscreen-player {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: black;
+            display: none; z-index: 4000; flex-direction: column;
+        }
+        .close-btn {
+            position: absolute; top: 20px; right: 30px; color: white; font-size: 2rem; cursor: pointer;
+            z-index: 4001; background: rgba(0,0,0,0.5); border-radius: 50%; width: 50px; height: 50px;
+            display: flex; justify-content: center; align-items: center; border: none; transition: 0.3s;
+        }
+        .close-btn:hover { background: rgba(255,255,255,0.2); }
+        #main-video-player { width: 100%; height: 100%; object-fit: contain; }
+
+        /* --- 5. CHAPTER TILES (NETFLIX STYLE) --- */
+        .row { margin: -40px 0 20px 4%; position: relative; z-index: 10; }
+        .row-title { font-size: 1.4rem; margin-bottom: 10px; font-weight: 500; }
+        .posters-container { display: flex; overflow-y: hidden; overflow-x: scroll; padding: 20px 0; scrollbar-width: none; gap: 10px; }
+        .posters-container::-webkit-scrollbar { display: none; }
+        
+        .chapter-card {
+            position: relative; flex: 0 0 auto; width: 280px; height: 157px; 
+            cursor: pointer; transition: transform 0.3s ease, z-index 0.3s ease; border-radius: 4px; overflow: hidden;
+            background: #222; /* Placeholder background color */
+        }
+        .chapter-card:hover { transform: scale(1.1); z-index: 20; box-shadow: 0 10px 20px rgba(0,0,0,0.8); }
+        .chapter-thumb { width: 100%; height: 100%; object-fit: cover; }
+        
+        .chapter-overlay {
+            position: absolute; bottom: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(to top, rgba(0,0,0,0.9) 0%, transparent 60%);
+            display: flex; flex-direction: column; justify-content: flex-end; padding: 15px;
+        }
+        .chapter-title { font-size: 1.1rem; font-weight: bold; text-shadow: 1px 1px 3px rgba(0,0,0,0.8); }
+        
+        .play-icon {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 45px; height: 45px; background: rgba(0,0,0,0.6); border: 2px solid white;
+            border-radius: 50%; display: flex; justify-content: center; align-items: center;
+            opacity: 0; transition: 0.3s;
+        }
+        .play-icon::before { content: '▶'; color: white; font-size: 1.2rem; margin-left: 4px; }
+        .chapter-card:hover .play-icon { opacity: 1; }
+
+        /* --- 6. CHAPTER GALLERY MODAL (NETFLIX STYLE) --- */
+        #chapter-gallery-wrapper {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7); display: none; z-index: 5000; overflow-y: auto;
+        }
+        
+        .gallery-modal-content {
+            background: var(--netflix-dark-gray); max-width: 950px; margin: 40px auto;
+            border-radius: 10px; position: relative; box-shadow: 0 0 20px rgba(0,0,0,1);
+            overflow: hidden; padding-bottom: 40px;
+        }
+        
+        .gallery-hero {
+            width: 100%; height: 450px; background-size: cover; background-position: center; position: relative;
+        }
+        .gallery-hero-fade {
+            position: absolute; bottom: 0; width: 100%; height: 150px;
+            background: linear-gradient(to top, var(--netflix-dark-gray), transparent);
+        }
+        .gallery-header-info { position: absolute; bottom: 20px; left: 40px; }
+        
+        #gallery-title { color: white; font-size: 3rem; margin-bottom: 5px; text-shadow: 2px 2px 4px rgba(0,0,0,0.8); }
+        #gallery-desc { color: var(--netflix-light-gray); font-size: 1.1rem; max-width: 60%; line-height: 1.5; }
+        
+        .gallery-grid-title { margin: 20px 40px; font-size: 1.5rem; border-bottom: 2px solid #333; padding-bottom: 10px; }
+        
+        .gallery-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 15px; padding: 0 40px;
+        }
+        .gallery-item {
+            position: relative; width: 100%; height: 150px; overflow: hidden; border-radius: 4px; cursor: pointer;
+            background: #222; /* Placeholder background color */
+        }
+        .gallery-item img {
+            width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s;
+        }
+        .gallery-item:hover img { transform: scale(1.1); filter: brightness(1.2); }
+        .zoom-hint {
+            position: absolute; inset: 0; background: rgba(0,0,0,0.5); display: flex;
+            justify-content: center; align-items: center; opacity: 0; transition: 0.3s; font-weight: bold; font-size: 1.2rem;
+        }
+        .gallery-item:hover .zoom-hint { opacity: 1; }
+
+        /* --- 7. LIGHTBOX (ZOOM) --- */
+        #lightbox-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95); display: none; justify-content: center; align-items: center;
+            z-index: 6000; cursor: zoom-out;
+        }
+        #lightbox-img { max-width: 90vw; max-height: 90vh; border-radius: 4px; box-shadow: 0 0 30px rgba(0,0,0,0.8); }
+
+        @media (max-width: 768px) {
+            .hero-content h2 { font-size: 2rem; }
+            .hero-content p { font-size: 1rem; }
+            .chapter-card { width: 200px; height: 112px; }
+            .gallery-hero { height: 250px; }
+            #gallery-title { font-size: 2rem; }
+            #gallery-desc { max-width: 90%; font-size: 0.9rem; }
+            .gallery-modal-content { margin: 0; border-radius: 0; min-height: 100vh; }
+        }
+    </style>
+</head>
+<body>
+
+    <audio id="intro-audio"><source src="audio.mp3" type="audio/mpeg"></audio>
+
+    <div id="tap-overlay" onclick="startExperience()">
+        <div class="tap-text">Tap anywhere to start</div>
+    </div>
+
+    <div id="intro-overlay">
+        <video id="intro-video" playsinline muted><source src="vdo.mp4" type="video/mp4"></video>
+    </div>
+
+    <div id="login-screen">
+        <div class="login-bg-blur"></div>
+        <div class="login-card">
+            <h1>Sign In</h1>
+            <p id="error-msg" class="error-text">Incorrect password.</p>
+            <input type="password" id="pass-input" placeholder="Password">
+            <button onclick="validateLogin()">Sign In</button>
+        </div>
+    </div>
+
+    <div id="main-dashboard">
+        <nav id="navbar">
+            <a href="#" class="logo">NETFLIX</a>
+        </nav>
+
+        <section class="hero">
+            <video class="hero-video-bg" autoplay muted loop playsinline>
+                <source src="memory.mp4" type="video/mp4">
+            </video>
+            <div class="hero-overlay"></div>
+            <div class="hero-content">
+                <h2>Our Best Year Yet</h2>
+                <p>This NETFLIX Original follows the incredible journey of two souls who decided to build a life full of adventure, laughter, and endless love.<br><br>- By 'REECK ER MILI'</p>
+                <div>
+                    <button class="btn btn-play" onclick="playMainVideo()">▶ Play</button>
+                    <button class="btn btn-info">ⓘ More Info</button>
+                </div>
+            </div>
+        </section>
+
+        <div id="fullscreen-player">
+            <button class="close-btn" onclick="closeMainVideo()">×</button>
+            <video id="main-video-player" controls playsinline>
+                <source src="memory.mp4" type="video/mp4">
+            </video>
+        </div>
+
+        <div class="row">
+            <h3 class="row-title">The Story Unfolds</h3>
+            <div class="posters-container">
+                
+                <div class="chapter-card" onclick="openGallery('love_at_second_sight')">
+                    <img src="cover_love.jpg" class="chapter-thumb" alt="Love at Second Sight">
+                    <div class="chapter-overlay">
+                        <div class="chapter-title">Love at Second Sight</div>
+                    </div>
+                    <div class="play-icon"></div>
+                </div>
+
+                <div class="chapter-card" onclick="openGallery('missing_each_other')">
+                    <img src="cover_missing.jpg" class="chapter-thumb" alt="Missing Each Other">
+                    <div class="chapter-overlay">
+                        <div class="chapter-title">Missing Each Other</div>
+                    </div>
+                    <div class="play-icon"></div>
+                </div>
+
+                <div class="chapter-card" onclick="openGallery('first_date')">
+                    <img src="cover_first_date.jpg" class="chapter-thumb" alt="First Date">
+                    <div class="chapter-overlay">
+                        <div class="chapter-title">First Date</div>
+                    </div>
+                    <div class="play-icon"></div>
+                </div>
+
+                <div class="chapter-card" onclick="openGallery('saraswati_puja')">
+                    <img src="cover_saraswati.jpeg" class="chapter-thumb" alt="Saraswati Puja">
+                    <div class="chapter-overlay">
+                        <div class="chapter-title">Saraswati Puja</div>
+                    </div>
+                    <div class="play-icon"></div>
+                </div>
+
+                <div class="chapter-card" onclick="openGallery('durga_puja')">
+                    <img src="cover_durga.png" class="chapter-thumb" alt="Durga Puja">
+                    <div class="chapter-overlay">
+                        <div class="chapter-title">Durga Puja</div>
+                    </div>
+                    <div class="play-icon"></div>
+                </div>
+
+                <div class="chapter-card" onclick="openGallery('fancy_restaurant')">
+                    <img src="cover_restaurant.png" class="chapter-thumb" alt="Fancy Restaurant">
+                    <div class="chapter-overlay">
+                        <div class="chapter-title">Fancy Restaurant</div>
+                    </div>
+                    <div class="play-icon"></div>
+                </div>
+
+                <div class="chapter-card" onclick="openGallery('kgp')">
+                    <img src="cover_kgp.png" class="chapter-thumb" alt="KGP">
+                    <div class="chapter-overlay">
+                        <div class="chapter-title">KGP</div>
+                    </div>
+                    <div class="play-icon"></div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- CHAPTER GALLERY MODAL (NETFLIX STYLE) -->
+    <div id="chapter-gallery-wrapper">
+        <div class="gallery-modal-content">
+            <button class="close-btn" onclick="closeGallery()">×</button>
+            <div class="gallery-hero" id="gallery-hero">
+                <div class="gallery-hero-fade"></div>
+                <div class="gallery-header-info">
+                    <h2 id="gallery-title">Chapter Title</h2>
+                    <p id="gallery-desc">Chapter Description</p>
+                </div>
+            </div>
+            <h3 class="gallery-grid-title">Gallery</h3>
+            <div class="gallery-grid" id="gallery-grid">
+                <!-- Images injected via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- LIGHTBOX FOR IMAGE ZOOM -->
+    <div id="lightbox-overlay" onclick="closeLightbox()">
+        <img id="lightbox-img" src="">
+    </div>
+
+    <script>
+        // --- DATA FOR CHAPTER IMAGES ---
+        const chapterData = {
+            'love_at_second_sight': {
+                title: "Love at Second Sight",
+                desc: "The moment everything clicked(2023)",
+                cover: "cover_love.jpg", 
+                images: ["1.jpeg", "2.jpeg"]
+            },
+            'missing_each_other': {
+                title: "Missing Each Other",
+                desc: "Distance makes the heart grow fonder",
+                cover: "cover_missing.jpg",
+                images: ["20.jpeg", "21.jpeg", "22.jpeg","23.jpeg", "24.png", "25.jpeg", "26.png", "27.jpeg", "28.png", "29.png", "30.png","31.png", "32.png"]
+            },
+            'first_date': {
+                title: "First Date",
+                desc: "Nervous smiles and unforgettable memories and first kiss",
+                cover: "cover_first_date.jpg",
+                images: ["33.jpeg", "34.jpeg", "35.jpeg"]
+            },
+            'saraswati_puja': {
+                title: "Saraswati Puja",
+                desc: "First time seeing each other in saree and punjabi",
+                cover: "cover_saraswati.jpeg",
+                images: ["3.jpeg","4.jpeg", "5.jpeg", "6.jpeg", "7.jpeg", "8.jpeg", "9.jpeg", "10.jpeg", "11.jpeg", "12.jpeg", "13.jpeg", "14.jpeg", "15.jpeg", "16.jpeg", "17.jpeg", "18.jpeg","19.jpeg","59.jpeg","60.jpeg"]
+            },
+            'durga_puja': {
+                title: "Durga Puja",
+                desc: "Pandal hopping and endless joy.",
+                cover: "cover_durga.png",
+                images: ["55.jpeg", "56.jpeg", "57.jpeg", "58.jpeg","61.jpeg","63.jpeg","64.jpeg","65.jpeg","68.jpeg"]
+            },
+            'fancy_restaurant': {
+                title: "Fancy Restaurant",
+                desc: "Dressed up for a perfect food and gossip",
+                cover: "cover_restaurant.png",
+                images: ["50.jpeg","36.jpeg", "37.jpeg", "38.jpeg", "39.jpeg", "40.jpeg", "41.jpeg", "42.jpeg", "43.jpeg", "44.jpeg", "45.jpeg", "46.jpeg", "47.jpeg", "48.jpeg", "49.jpeg","51.jpeg", "52.jpeg", "53.jpeg", "54.jpeg","62.jpeg"]
+            },
+            'kgp': {
+                title: "KGP",
+                desc: "Adventures and night outs",
+                cover: "cover_kgp.png",
+                images: ["66.jpeg", "67.jpeg", "69.jpeg"]
+            }
+        };
+
+        const tapOverlay = document.getElementById('tap-overlay');
+        const introOverlay = document.getElementById('intro-overlay');
+        const introVideo = document.getElementById('intro-video');
+        const introAudio = document.getElementById('intro-audio');
+        const loginScreen = document.getElementById('login-screen');
+        const mainDashboard = document.getElementById('main-dashboard');
+        
+        const fullscreenPlayer = document.getElementById('fullscreen-player');
+        const mainVideoPlayer = document.getElementById('main-video-player');
+        const backgroundHeroVideo = document.querySelector('.hero-video-bg');
+
+        const galleryWrapper = document.getElementById('chapter-gallery-wrapper');
+        const galleryTitle = document.getElementById('gallery-title');
+        const galleryDesc = document.getElementById('gallery-desc');
+        const galleryHero = document.getElementById('gallery-hero');
+        const galleryGrid = document.getElementById('gallery-grid');
+        
+        const lightboxOverlay = document.getElementById('lightbox-overlay');
+        const lightboxImg = document.getElementById('lightbox-img');
+
+        // --- 1. Start Experience ---
+        function startExperience() {
+            tapOverlay.style.display = 'none';
+            introOverlay.style.display = 'flex';
+            introVideo.play();
+            introAudio.play();
+
+            introVideo.onended = () => {
+                introOverlay.style.display = 'none';
+                loginScreen.style.display = 'flex';
+                document.body.style.overflowY = 'auto'; 
+            };
+            
+            setTimeout(() => {
+                if(introOverlay.style.display !== 'none') {
+                    introOverlay.style.display = 'none';
+                    loginScreen.style.display = 'flex';
+                    document.body.style.overflowY = 'auto';
+                }
+            }, 6000);
+        }
+
+        // --- 2. Password Logic ---
+        function validateLogin() {
+            const input = document.getElementById('pass-input').value;
+            const error = document.getElementById('error-msg');
+            const correctPass = "2905"; 
+
+            if (input === correctPass) {
+                loginScreen.style.display = 'none';
+                mainDashboard.style.display = 'block';
+                window.scrollTo(0, 0);
+            } else {
+                error.style.display = 'block';
+                document.getElementById('pass-input').value = "";
+            }
+        }
+
+        // --- 3. Fullscreen Video Player ---
+        function playMainVideo() {
+            fullscreenPlayer.style.display = 'flex';
+            document.body.style.overflowY = 'hidden'; 
+            backgroundHeroVideo.pause(); 
+            mainVideoPlayer.muted = false;
+            mainVideoPlayer.play();
+        }
+
+        function closeMainVideo() {
+            fullscreenPlayer.style.display = 'none';
+            document.body.style.overflowY = 'auto';
+            mainVideoPlayer.pause();
+            mainVideoPlayer.currentTime = 0; 
+            backgroundHeroVideo.play(); 
+        }
+
+        // --- 4. Netflix Style Modal Gallery ---
+        function openGallery(chapterKey) {
+            const chapter = chapterData[chapterKey];
+            
+            // Set Text & Cover Image
+            galleryTitle.innerText = chapter.title;
+            galleryDesc.innerText = chapter.desc;
+            galleryHero.style.backgroundImage = `url('${chapter.cover}')`;
+            
+            // Generate Grid Items
+            galleryGrid.innerHTML = '';
+            chapter.images.forEach(imgSrc => {
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'gallery-item';
+                itemDiv.innerHTML = `
+                    <img src="${imgSrc}" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\\'http://www.w3.org/2000/svg\' width=\\'100\\' height=\\'100\\'><rect width=\\'100\\' height=\\'100\\' fill=\\'%23333\\'/><text x=\\'50%\\' y=\\'50%\\' dominant-baseline=\\'middle\\' text-anchor=\\'middle\\' fill=\\'%23888\\'>Image Not Found</text></svg>'">
+                    <div class="zoom-hint">🔍 Expand</div>
+                `;
+                // Add click event for Zoom Lightbox
+                itemDiv.onclick = () => openLightbox(imgSrc);
+                galleryGrid.appendChild(itemDiv);
+            });
+
+            galleryWrapper.style.display = 'block';
+            document.body.style.overflowY = 'hidden'; 
+        }
+
+        function closeGallery() {
+            galleryWrapper.style.display = 'none';
+            document.body.style.overflowY = 'auto';
+        }
+
+        // --- 5. Lightbox Image Zoom ---
+        function openLightbox(src) {
+            lightboxImg.src = src;
+            lightboxOverlay.style.display = 'flex';
+        }
+        function closeLightbox() {
+            lightboxOverlay.style.display = 'none';
+            lightboxImg.src = '';
+        }
+
+        // --- 6. Navbar Scroll Effect ---
+        window.addEventListener('scroll', () => {
+            const nav = document.getElementById('navbar');
+            if (window.scrollY > 50) {
+                nav.classList.add('nav-black');
+            } else {
+                nav.classList.remove('nav-black');
+            }
+        });
+
+        // Allow 'Enter' key to submit password
+        document.getElementById("pass-input").addEventListener("keyup", function(event) {
+            if (event.key === "Enter") {
+                validateLogin();
+            }
+        });
+    </script>
+</body>
+</html>
